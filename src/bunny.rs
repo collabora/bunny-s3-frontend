@@ -1,3 +1,4 @@
+// Copy from https://github.com/BunnyWay/BunnyCDN.TokenAuthentication/blob/master/rust/src/lib.rs
 use std::collections::BTreeMap;
 use std::net::IpAddr;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -39,6 +40,7 @@ const ENCODE_SET: &AsciiSet = &NON_ALPHANUMERIC
 /// * `countries_blocked` - Comma-separated block-list of country codes (empty string for none)
 /// * `ignore_params` - Exclude query parameters from token validation
 /// * `expires_at` - Absolute Unix timestamp for expiration (`None` to use `expiration_time`)
+#[allow(clippy::too_many_arguments)]
 pub fn sign_url(
     raw_url: &str,
     security_key: &str,
@@ -69,6 +71,7 @@ pub fn sign_url(
 }
 
 /// Sign a URL with an optional referer domain.
+#[allow(clippy::too_many_arguments)]
 pub fn sign_url_with_referer(
     raw_url: &str,
     security_key: &str,
