@@ -1,0 +1,20 @@
+# Keycloak realms users can sign in with. Pass with --realms / REALMS_FILE.
+#
+# For each realm, create an OpenID Connect client in Keycloak with:
+#   - Client authentication: on (confidential), or off and no client_secret here
+#   - Valid redirect URIs:             <PUBLIC_URL>/auth/callback
+#   - Valid post logout redirect URIs: <PUBLIC_URL>/login
+
+[[realm]]
+id = "staff"                                    # used in URLs: /login/staff
+label = "Staff"                                 # shown on the sign-in page
+issuer = "https://keycloak.example/realms/staff"
+client_id = "file-browser"
+client_secret = "change-me"
+
+[[realm]]
+id = "partners"
+label = "Partners"
+issuer = "https://keycloak.example/realms/partners"
+client_id = "file-browser"
+client_secret = "change-me"

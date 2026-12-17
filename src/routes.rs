@@ -1,6 +1,7 @@
 use topcoat::{
     Result,
-    context::{Cx, context},
+    context::{Cx, context, try_context},
+    cookie::{CookieLayer, Key},
     router::{
         Router, Slot,
         error::{SeeOther, not_found, see_other},
@@ -9,6 +10,7 @@ use topcoat::{
     view::{View, component, view},
 };
 
+use crate::auth::{self, AuthSettings, Realms};
 use crate::store::{Order, SortKey, Store, encode_path};
 
 path_param!(*dir_path);
@@ -25,20 +27,41 @@ td.muted { color: #777; }
 a { color: #0b5cad; }
 th a.sort { color: inherit; text-decoration: none; }
 th a.sort:hover { text-decoration: underline; }
+header.user { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; color: #555; font-size: .9rem; margin-bottom: 1rem; }
+header.user form { margin: 0; }
+header.warning { background: #fff3cd; border: 1px solid #e0b100; color: #6b4e00; padding: .4rem .7rem; border-radius: 4px; margin-bottom: 1rem; font-size: .9rem; }
+ul.realms { list-style: none; padding: 0; }
+ul.realms li { margin: .5rem 0; }
 ";
 
-pub fn router(store: Store) -> Router {
-    Router::builder()
+/// `auth` is `None` only with the explicit `--no-auth` option: the login
+/// layer and routes are then not registered at all.
+pub fn router(store: Store, auth: Option<(Realms, AuthSettings)>, cookie_key: Key) -> Router {
+    let mut builder = Router::builder()
         .with(store)
+        .with(cookie_key)
+        .layer(CookieLayer::new())
         .layout(root_layout)
         .page(home)
         .page(browse)
-        .route(download)
-        .build()
+        .route(download);
+    if let Some((realms, settings)) = auth {
+        builder = builder
+            .with(realms)
+            .with(settings)
+            .layer(auth::require_login)
+            .page(auth::login)
+            .route(auth::login_realm)
+            .page(auth::callback)
+            .route(auth::logout);
+    }
+    builder.build()
 }
 
 #[layout("/")]
 async fn root_layout(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
+    let session = auth::current_session(cx);
+    let auth_disabled = try_context::<Realms>(cx).is_none();
     Ok(view! {
         <!DOCTYPE html>
         <html lang="en">
@@ -48,17 +71,32 @@ async fn root_layout(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
                 <title>"Files"</title>
                 <style>(STYLE)</style>
             </head>
-            <body>(slot)</body>
+            <body>
+                if auth_disabled {
+                    <header class="warning">"Authentication disabled (--no-auth): local testing only"</header>
+                }
+                if let Some(session) = session {
+                    let realm = context::<Realms>(cx)
+                        .get(&session.realm)
+                        .map(|r| r.label.clone())
+                        .unwrap_or_default();
+                    <header class="user">
+                        <span>"Signed in as " <strong>(session.display_name().to_string())</strong> " (" (realm) ")"</span>
+                        <form method="post" action="/logout"><button type="submit">"Sign out"</button></form>
+                    </header>
+                }
+                (slot)
+            </body>
         </html>
     })
 }
 
-#[page("/")]
+#[page("/(app)")]
 async fn home(cx: &Cx) -> Result<impl View> {
     Ok(view! { listing(segments: Vec::new()) })
 }
 
-#[page("/browse/{*dir_path}")]
+#[page("/(app)/browse/{*dir_path}")]
 async fn browse(cx: &Cx) -> Result<impl View> {
     let segments: Vec<String> = dir_path(cx)
         .filter(|s| !s.is_empty())
@@ -68,7 +106,7 @@ async fn browse(cx: &Cx) -> Result<impl View> {
 }
 
 /// Redirect to a freshly signed CDN URL for the object.
-#[route(GET "/download/{*key}")]
+#[route(GET "/(app)/download/{*key}")]
 async fn download(cx: &Cx) -> Result<SeeOther> {
     let key = key(cx).collect::<Vec<_>>().join("/");
     let url = context::<Store>(cx)
