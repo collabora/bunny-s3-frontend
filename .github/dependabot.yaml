@@ -1,0 +1,50 @@
+version: 2
+updates:
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: daily
+  labels:
+  - dependencies
+- package-ecosystem: cargo
+  directory: /
+  schedule:
+    interval: daily
+  ignore:
+  - dependency-name: anyhow
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-patch
+  - dependency-name: clap
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-patch
+  - dependency-name: openidconnect
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-patch
+  - dependency-name: percent-encoding
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-patch
+  - dependency-name: serde
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-patch
+  - dependency-name: tokio
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-patch
+  - dependency-name: toml
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-patch
+  - dependency-name: url
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-patch
+  - dependency-name: '*'
+    update-types:
+    - version-update:semver-patch
+  labels:
+  - dependencies
