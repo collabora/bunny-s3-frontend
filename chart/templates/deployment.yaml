@@ -37,6 +37,9 @@ spec:
           {{- end }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: LISTEN
+              value: "0.0.0.0:{{ .Values.service.port }}"
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
