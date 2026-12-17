@@ -22,7 +22,11 @@ pub struct Config {
     pub token_key: String,
 
     /// S3 endpoint of the storage zone's region.
-    #[arg(long, env = "BUNNY_S3_ENDPOINT", default_value = "https://de-s3.storage.bunnycdn.com")]
+    #[arg(
+        long,
+        env = "BUNNY_S3_ENDPOINT",
+        default_value = "https://de-s3.storage.bunnycdn.com"
+    )]
     pub s3_endpoint: String,
 
     /// S3 region name.
@@ -97,7 +101,9 @@ pub fn parse_realms(text: &str) -> anyhow::Result<Vec<RealmConfig>> {
     for r in &realms {
         anyhow::ensure!(
             !r.id.is_empty()
-                && r.id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'),
+                && r.id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'),
             "realm id {:?} must be non-empty and only contain letters, digits, '-' and '_'",
             r.id
         );
@@ -107,8 +113,8 @@ pub fn parse_realms(text: &str) -> anyhow::Result<Vec<RealmConfig>> {
 }
 
 pub fn load_realms(path: &Path) -> anyhow::Result<Vec<RealmConfig>> {
-    let text = std::fs::read_to_string(path)
-        .with_context(|| format!("reading {}", path.display()))?;
+    let text =
+        std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     parse_realms(&text).with_context(|| format!("parsing {}", path.display()))
 }
 
@@ -137,7 +143,15 @@ mod tests {
     use super::*;
 
     fn parse(args: &[&str]) -> Result<Config, clap::Error> {
-        let base = ["bunny-test", "--storage", "s", "--key", "k", "--token-key", "t"];
+        let base = [
+            "bunny-test",
+            "--storage",
+            "s",
+            "--key",
+            "k",
+            "--token-key",
+            "t",
+        ];
         Config::try_parse_from(base.iter().chain(args))
     }
 
@@ -186,7 +200,9 @@ mod tests {
     #[test]
     fn realms_file_rejects_bad_input() {
         let one = |id: &str| {
-            format!("[[realm]]\nid = \"{id}\"\nlabel = \"x\"\nissuer = \"https://i\"\nclient_id = \"c\"\n")
+            format!(
+                "[[realm]]\nid = \"{id}\"\nlabel = \"x\"\nissuer = \"https://i\"\nclient_id = \"c\"\n"
+            )
         };
         assert!(parse_realms("").is_err());
         assert!(parse_realms(&one("a/b")).is_err());

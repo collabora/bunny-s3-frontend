@@ -20,8 +20,9 @@ use topcoat::{
     context::{Cx, context, try_context},
     cookie::{Cookies, SameSite, cookie_store, private_cookies, time::Duration},
     router::{
-        Body, Next, layer, page, path_param, query_params,
+        Body, Next,
         error::{SeeOther, not_found, see_other, unauthorized},
+        layer, page, path_param, query_params,
         request::{method, uri},
         response::Response,
         route,
@@ -32,8 +33,14 @@ use url::Url;
 
 use crate::config::RealmConfig;
 
-type Client =
-    CoreClient<EndpointSet, EndpointNotSet, EndpointNotSet, EndpointNotSet, EndpointMaybeSet, EndpointMaybeSet>;
+type Client = CoreClient<
+    EndpointSet,
+    EndpointNotSet,
+    EndpointNotSet,
+    EndpointNotSet,
+    EndpointMaybeSet,
+    EndpointMaybeSet,
+>;
 
 const SESSION_COOKIE: &str = "session";
 const FLOW_COOKIE: &str = "oidc_flow";
@@ -80,7 +87,13 @@ impl Realms {
             )
             .set_redirect_uri(redirect.clone());
             tracing::info!(realm = c.id, issuer = c.issuer, "realm ready");
-            realms.push(Realm { id: c.id, label: c.label, client_id, client, end_session });
+            realms.push(Realm {
+                id: c.id,
+                label: c.label,
+                client_id,
+                client,
+                end_session,
+            });
         }
         Ok(Self { realms, http })
     }
@@ -118,7 +131,10 @@ pub struct Session {
 impl Session {
     /// What to call the user in the UI.
     pub fn display_name(&self) -> &str {
-        self.name.as_deref().or(self.email.as_deref()).unwrap_or(&self.sub)
+        self.name
+            .as_deref()
+            .or(self.email.as_deref())
+            .unwrap_or(&self.sub)
     }
 
     fn is_valid(&self, now: i64) -> bool {
@@ -176,8 +192,7 @@ pub fn current_session(cx: &Cx) -> Option<Session> {
         .ok()
         .flatten()?
         .get();
-    (session.is_valid(now()) && realms.get(&session.realm).is_some())
-        .then_some(session)
+    (session.is_valid(now()) && realms.get(&session.realm).is_some()).then_some(session)
 }
 
 /// Only accept local paths as post-login targets, so the login flow can't be
@@ -300,7 +315,10 @@ struct CallbackQuery {
 /// Keycloak redirects here after login, for every realm.
 #[page("/auth/callback")]
 pub async fn callback(cx: &Cx) -> Result<impl View> {
-    let flow = cookie_store::<Flow, _>(flow_jar(cx), FLOW_COOKIE).parse().ok().flatten();
+    let flow = cookie_store::<Flow, _>(flow_jar(cx), FLOW_COOKIE)
+        .parse()
+        .ok()
+        .flatten();
     // The flow cookie is single use, whatever happens next.
     cookie_store::<Flow, _>(flow_jar(cx), FLOW_COOKIE).remove();
 
@@ -309,7 +327,9 @@ pub async fn callback(cx: &Cx) -> Result<impl View> {
     match finish_login(cx, flow.map(|f| f.get())).await {
         Ok(session) => {
             tracing::info!(realm = session.realm, sub = session.sub, "login");
-            cookie_store::<Session, _>(session_jar(cx), SESSION_COOKIE).set(session).commit()?;
+            cookie_store::<Session, _>(session_jar(cx), SESSION_COOKIE)
+                .set(session)
+                .commit()?;
             Err(see_other(return_to.unwrap_or_else(|| "/".into())).into())
         }
         Err(e) => {
@@ -326,16 +346,25 @@ pub async fn callback(cx: &Cx) -> Result<impl View> {
 }
 
 async fn finish_login(cx: &Cx, flow: Option<Flow>) -> anyhow::Result<Session> {
-    let flow = flow.context("missing or unreadable login state cookie (expired or cookies blocked?)")?;
+    let flow =
+        flow.context("missing or unreadable login state cookie (expired or cookies blocked?)")?;
     let q = query_params::<CallbackQuery>(cx).map_err(|e| anyhow::anyhow!("bad query: {e}"))?;
     if let Some(err) = &q.error {
-        anyhow::bail!("provider returned {err}: {}", q.error_description.as_deref().unwrap_or(""));
+        anyhow::bail!(
+            "provider returned {err}: {}",
+            q.error_description.as_deref().unwrap_or("")
+        );
     }
-    anyhow::ensure!(q.state.as_deref() == Some(flow.state.as_str()), "state mismatch");
+    anyhow::ensure!(
+        q.state.as_deref() == Some(flow.state.as_str()),
+        "state mismatch"
+    );
     let code = q.code.clone().context("no code in callback")?;
 
     let realms = context::<Realms>(cx);
-    let realm = realms.get(&flow.realm).context("realm no longer configured")?;
+    let realm = realms
+        .get(&flow.realm)
+        .context("realm no longer configured")?;
     let token = realm
         .client
         .exchange_code(AuthorizationCode::new(code))?
@@ -388,7 +417,10 @@ mod tests {
 
     #[test]
     fn return_to_only_allows_local_paths() {
-        assert_eq!(sanitize_return_to(Some("/browse/a?sort=size")), "/browse/a?sort=size");
+        assert_eq!(
+            sanitize_return_to(Some("/browse/a?sort=size")),
+            "/browse/a?sort=size"
+        );
         assert_eq!(sanitize_return_to(None), "/");
         assert_eq!(sanitize_return_to(Some("")), "/");
         assert_eq!(sanitize_return_to(Some("https://evil.example/")), "/");

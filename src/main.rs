@@ -17,7 +17,10 @@ async fn main() -> anyhow::Result<()> {
 
     let cookie_key = match &config.cookie_key {
         Some(secret) => {
-            anyhow::ensure!(secret.len() >= 32, "COOKIE_KEY must be at least 32 characters");
+            anyhow::ensure!(
+                secret.len() >= 32,
+                "COOKIE_KEY must be at least 32 characters"
+            );
             Key::derive_from(secret.as_bytes())
         }
         None => {
@@ -43,7 +46,9 @@ async fn main() -> anyhow::Result<()> {
         _ => {
             // clap guarantees exactly one of --realms / --no-auth.
             assert!(config.no_auth);
-            tracing::warn!("AUTHENTICATION DISABLED (--no-auth): anyone who can reach this server can browse and download");
+            tracing::warn!(
+                "AUTHENTICATION DISABLED (--no-auth): anyone who can reach this server can browse and download"
+            );
             None
         }
     };
@@ -52,7 +57,11 @@ async fn main() -> anyhow::Result<()> {
     let router = routes::router(store, auth, cookie_key);
 
     let listener = TcpListener::bind(config.listen).await?;
-    tracing::info!("listening on http://{} (public URL {})", config.listen, config.public_url);
+    tracing::info!(
+        "listening on http://{} (public URL {})",
+        config.listen,
+        config.public_url
+    );
     topcoat::serve(listener, router).await?;
     Ok(())
 }

@@ -129,7 +129,10 @@ struct Sort {
 }
 
 impl Sort {
-    const DEFAULT: Sort = Sort { key: SortKey::Name, order: Order::Asc };
+    const DEFAULT: Sort = Sort {
+        key: SortKey::Name,
+        order: Order::Asc,
+    };
 
     /// Unknown or missing values fall back to the defaults rather than
     /// failing the request.
@@ -137,7 +140,11 @@ impl Sort {
         let Ok(q) = query_params::<SortQuery>(cx) else {
             return Self::DEFAULT;
         };
-        let key = q.sort.as_deref().and_then(SortKey::parse).unwrap_or(SortKey::Name);
+        let key = q
+            .sort
+            .as_deref()
+            .and_then(SortKey::parse)
+            .unwrap_or(SortKey::Name);
         let order = q
             .order
             .as_deref()
@@ -159,7 +166,11 @@ impl Sort {
     /// Where clicking the `key` column header leads: the same column flips
     /// direction, another column starts in its natural direction.
     fn toggled(self, key: SortKey) -> Sort {
-        let order = if key == self.key { self.order.reverse() } else { key.default_order() };
+        let order = if key == self.key {
+            self.order.reverse()
+        } else {
+            key.default_order()
+        };
         Sort { key, order }
     }
 }
@@ -182,7 +193,11 @@ fn headers(current: Sort, path: &str) -> Vec<(&'static str, String, &'static str
             let next = current.toggled(key);
             // Spell out the default order too, otherwise its link would be
             // the bare path.
-            let href = format!("{path}?sort={}&order={}", next.key.as_str(), next.order.as_str());
+            let href = format!(
+                "{path}?sort={}&order={}",
+                next.key.as_str(),
+                next.order.as_str()
+            );
             (label, href, arrow, key == SortKey::Size)
         })
         .collect()
@@ -216,7 +231,12 @@ async fn listing(cx: &Cx, segments: Vec<String>) -> Result<impl View> {
     let crumbs: Vec<(String, String)> = segments
         .iter()
         .enumerate()
-        .map(|(i, s)| (s.clone(), format!("{}{q}", browse_href(&segments[..=i].join("/")))))
+        .map(|(i, s)| {
+            (
+                s.clone(),
+                format!("{}{q}", browse_href(&segments[..=i].join("/"))),
+            )
+        })
         .collect();
     let parent = match segments.len() {
         0 => None,
@@ -298,7 +318,10 @@ mod tests {
     #[test]
     fn header_links_toggle() {
         let hrefs = |s: Sort| -> Vec<(String, &str)> {
-            headers(s, "/browse/x").into_iter().map(|(_, h, a, _)| (h, a)).collect()
+            headers(s, "/browse/x")
+                .into_iter()
+                .map(|(_, h, a, _)| (h, a))
+                .collect()
         };
         assert_eq!(
             hrefs(Sort::DEFAULT),
@@ -308,7 +331,10 @@ mod tests {
                 ("/browse/x?sort=modified&order=desc".to_string(), ""),
             ]
         );
-        let by_size = Sort { key: SortKey::Size, order: Order::Desc };
+        let by_size = Sort {
+            key: SortKey::Size,
+            order: Order::Desc,
+        };
         assert_eq!(by_size.query(), "?sort=size&order=desc");
         assert_eq!(
             hrefs(by_size),

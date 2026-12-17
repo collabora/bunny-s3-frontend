@@ -161,7 +161,11 @@ impl Listing {
     /// they have no size or date, so they follow `order` only when sorting by
     /// name and otherwise stay A→Z.
     pub fn sort(&mut self, key: SortKey, order: Order) {
-        let dir_order = if key == SortKey::Name { order } else { Order::Asc };
+        let dir_order = if key == SortKey::Name {
+            order
+        } else {
+            Order::Asc
+        };
         self.dirs.sort_by(|a, b| dir_order.apply(natural_cmp(a, b)));
         self.files.sort_by(|a, b| {
             let by_name = || natural_cmp(&a.name, &b.name);
@@ -219,19 +223,23 @@ impl Store {
             }
             let page = req.send().await?;
 
-            listing.dirs.extend(page.common_prefixes.iter().filter_map(|p| {
-                let name = p.strip_prefix(prefix)?.trim_end_matches('/');
-                (!name.is_empty()).then(|| name.to_string())
-            }));
-            listing.files.extend(page.contents.into_iter().filter_map(|o| {
-                let name = o.key.strip_prefix(prefix)?;
-                // Skip the "directory marker" object some tools create.
-                (!name.is_empty()).then(|| Entry {
-                    name: name.to_string(),
-                    size: o.size,
-                    last_modified: o.last_modified,
-                })
-            }));
+            listing
+                .dirs
+                .extend(page.common_prefixes.iter().filter_map(|p| {
+                    let name = p.strip_prefix(prefix)?.trim_end_matches('/');
+                    (!name.is_empty()).then(|| name.to_string())
+                }));
+            listing
+                .files
+                .extend(page.contents.into_iter().filter_map(|o| {
+                    let name = o.key.strip_prefix(prefix)?;
+                    // Skip the "directory marker" object some tools create.
+                    (!name.is_empty()).then(|| Entry {
+                        name: name.to_string(),
+                        size: o.size,
+                        last_modified: o.last_modified,
+                    })
+                }));
 
             match page.next_continuation_token {
                 Some(t) if page.is_truncated => token = Some(t),
@@ -315,16 +323,39 @@ mod tests {
     #[test]
     fn natural_order() {
         let mut names = vec![
-            "file10.txt", "Zebra", "file2.txt", "apple", "File1.txt", "file02.txt",
-            "img-9", "img-10", "a", "A", "v1.10", "v1.9", "99999999999999999999999", "5",
+            "file10.txt",
+            "Zebra",
+            "file2.txt",
+            "apple",
+            "File1.txt",
+            "file02.txt",
+            "img-9",
+            "img-10",
+            "a",
+            "A",
+            "v1.10",
+            "v1.9",
+            "99999999999999999999999",
+            "5",
         ];
         names.sort_by(|a, b| natural_cmp(a, b));
         assert_eq!(
             names,
             vec![
-                "5", "99999999999999999999999", "A", "a", "apple", "File1.txt",
-                "file02.txt", "file2.txt", "file10.txt", "img-9", "img-10",
-                "v1.9", "v1.10", "Zebra",
+                "5",
+                "99999999999999999999999",
+                "A",
+                "a",
+                "apple",
+                "File1.txt",
+                "file02.txt",
+                "file2.txt",
+                "file10.txt",
+                "img-9",
+                "img-10",
+                "v1.9",
+                "v1.10",
+                "Zebra",
             ]
         );
     }
