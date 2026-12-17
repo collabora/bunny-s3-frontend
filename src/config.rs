@@ -54,7 +54,7 @@ pub struct Config {
     /// the service can browse and download. Deliberately has no environment
     /// variable, can't be combined with --realms, and is refused unless
     /// --listen is a loopback address.
-    #[arg(long, conflicts_with = "realms")]
+    #[arg(long, conflicts_with = "realms", env = "NO_AUTHENTICATION")]
     pub no_auth: bool,
 
     /// URL the service is reached at, e.g. https://files.example. Used for
